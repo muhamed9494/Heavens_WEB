@@ -1,0 +1,151 @@
+<!-- Product Form Modal Partial -->
+<div x-data="{ open: true }" 
+     x-init="open = true; document.body.style.overflow = 'hidden';"
+     x-show="open"
+     x-transition:enter="transition ease-out duration-200"
+     x-transition:enter-start="opacity-0"
+     x-transition:enter-end="opacity-100"
+     x-transition:leave="transition ease-in duration-150"
+     x-transition:leave-start="opacity-100"
+     x-transition:leave-end="opacity-0"
+     class="fixed inset-0 z-50 overflow-y-auto"
+     id="product-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="modal-title">
+    
+    <!-- Backdrop -->
+    <div class="fixed inset-0 bg-black bg-opacity-50" 
+         @click="open = false; document.body.style.overflow = '';"
+         aria-hidden="true"></div>
+    
+    <!-- Modal -->
+    <div class="relative min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-2xl bg-white rounded-2xl shadow-xl transform transition-all" 
+             x-show="open"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 scale-95"
+             x-transition:enter-end="opacity-100 scale-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 scale-100"
+             x-transition:leave-end="opacity-0 scale-95"
+             @click.outside="open = false; document.body.style.overflow = '';">
+            
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                <h2 id="modal-title" class="font-display text-xl font-semibold text-gray-900">{{ title }}</h2>
+                <button @click="open = false; document.body.style.overflow = '';" 
+                        class="text-gray-400 hover:text-gray-600 transition-colors p-1"
+                        aria-label="Close modal">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Modal Form -->
+            <form hx-post="{% if product %}{% url 'dashboard_product_edit' product.pk %}{% else %}{% url 'dashboard_product_create' %}{% endif %}"
+                  hx-target="#modal-container"
+                  hx-swap="innerHTML"
+                  hx-encoding="multipart/form-data"
+                  enctype="multipart/form-data"
+                  class="p-6 space-y-6">
+                {% csrf_token %}
+                
+                <!-- Name -->
+                <div>
+                    <label for="{{ form.name.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">Candle Name *</label>
+                    {{ form.name }}
+                    {% if form.name.errors %}
+                        <p class="mt-1 text-sm text-red-600">{{ form.name.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                
+                <!-- Description -->
+                <div>
+                    <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <p class="mt-1 text-sm text-red-600">{{ form.description.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                
+                <!-- Price & Stock Row -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="{{ form.price.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">Price ($) *</label>
+                        {{ form.price }}
+                        {% if form.price.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ form.price.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <label for="{{ form.stock.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">Stock Quantity *</label>
+                        {{ form.stock }}
+                        {% if form.stock.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ form.stock.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Image -->
+                <div>
+                    <label for="{{ form.image.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">Product Image</label>
+                    {{ form.image }}
+                    {% if form.image.errors %}
+                        <p class="mt-1 text-sm text-red-600">{{ form.image.errors.0 }}</p>
+                    {% endif %}
+                    {% if product and product.image %}
+                        <div class="mt-2">
+                            <p class="text-sm text-gray-500">Current image:</p>
+                             <img src="{{ product.image.url }}?v={{ product.updated_at|date:'U' }}" alt="{{ product.name }}" class="mt-1 max-w-xs h-24 object-cover rounded-lg border border-gray-200">
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Scent & Color Row -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="{{ form.scent.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">Scent</label>
+                        {{ form.scent }}
+                        {% if form.scent.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ form.scent.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <label for="{{ form.color.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">Color</label>
+                        {{ form.color }}
+                        {% if form.color.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ form.color.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Checkboxes -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="flex items-center">
+                        {{ form.is_active }}
+                        <label for="{{ form.is_active.id_for_label }}" class="ml-2 text-sm text-gray-700">Active</label>
+                    </div>
+                    <div class="flex items-center">
+                        {{ form.is_featured }}
+                        <label for="{{ form.is_featured.id_for_label }}" class="ml-2 text-sm text-gray-700">Featured</label>
+                    </div>
+                </div>
+                
+                <!-- Form Actions -->
+                <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
+                    <button type="button" 
+                            @click="open = false; document.body.style.overflow = '';"
+                            class="px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" 
+                            class="px-4 py-2 bg-primary-600 text-white font-medium rounded-lg hover:bg-primary-700 transition-colors">
+                        {% if product %}Update{% else %}Create{% endif %} Candle
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,102 @@
+<!-- Cart Items Partial -->
+{% if cart and cart.items.exists %}
+    <div class="space-y-4" id="cart-items-list">
+        <form hx-post="{% url 'clear_cart' %}" 
+              hx-target="#cart-items-list" 
+              hx-swap="innerHTML"
+              hx-confirm="Are you sure you want to clear your entire cart?"
+              class="mb-2">
+            {% csrf_token %}
+            <button type="submit" 
+                    class="w-full py-2 border border-red-300 text-red-600 font-medium rounded-lg hover:bg-red-50 transition-colors text-sm">
+                Clear Cart
+            </button>
+        </form>
+        {% for item in cart.items.all %}
+            <div class="flex gap-3 p-3 bg-gray-50 rounded-lg" id="cart-item-{{ item.id }}">
+                <!-- Product Image -->
+                <div class="w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden bg-gray-100">
+                    {% if item.product.image %}
+                        <img src="{{ item.product.image.url }}?v={{ item.product.updated_at|date:'U' }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
+                    {% else %}
+                        <div class="w-full h-full flex items-center justify-center text-gray-400">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Product Info -->
+                <div class="flex-1 min-w-0">
+                    <h4 class="text-sm font-medium text-gray-900 truncate">{{ item.product.name }}</h4>
+                    <p class="text-sm text-primary-600 font-medium">${{ item.product.price|floatformat:2 }}</p>
+                    
+                    <!-- Quantity Selector -->
+                    <form hx-post="{% url 'update_cart_item' %}" 
+                          hx-target="#cart-items-list" 
+                          hx-swap="innerHTML"
+                          hx-trigger="change"
+                          class="mt-2 flex items-center space-x-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                        <label for="quantity-{{ item.id }}" class="sr-only">Quantity</label>
+                        <input type="number" 
+                               name="quantity" 
+                               id="quantity-{{ item.id }}"
+                               value="{{ item.quantity }}" 
+                               min="0" 
+                               max="99"
+                               class="w-16 px-2 py-1 border border-gray-300 rounded text-center text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                    </form>
+                </div>
+                
+                <!-- Remove Button & Line Total -->
+                <div class="flex flex-col items-end justify-between">
+                    <form hx-post="{% url 'remove_from_cart' %}" 
+                          hx-target="#cart-items-list" 
+                          hx-swap="innerHTML"
+                          hx-confirm="Remove this item from your cart?">
+                        {% csrf_token %}
+                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                        <button type="submit" 
+                                class="text-gray-400 hover:text-red-500 transition-colors p-1"
+                                aria-label="Remove {{ item.product.name }}">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </form>
+                    <p class="text-sm font-medium text-gray-900">${{ item.total_price|floatformat:2 }}</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Cart Summary -->
+    <div class="border-t border-gray-200 pt-4">
+        <div class="flex justify-between text-sm mb-2">
+            <span class="text-gray-600">Subtotal</span>
+            <span class="font-medium text-gray-900">${{ cart.total_price|floatformat:2 }}</span>
+        </div>
+        <div class="flex justify-between text-sm mb-4">
+            <span class="text-gray-600">Shipping</span>
+            <span class="font-medium text-gray-900">Calculated at checkout</span>
+        </div>
+        <a href="{% url 'cart' %}" class="block w-full text-center py-3 bg-primary-600 text-white font-medium rounded-lg hover:bg-primary-700 transition-colors">
+            Proceed to Checkout
+        </a>
+    </div>
+{% else %}
+    <!-- Empty Cart -->
+    <div class="text-center py-12">
+        <svg class="mx-auto h-16 w-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+        </svg>
+        <h3 class="mt-4 text-lg font-medium text-gray-900">Your cart is empty</h3>
+        <p class="mt-2 text-gray-500">Add some candles to brighten your space.</p>
+        <a href="{% url 'home' %}" class="mt-6 inline-block text-primary-600 hover:text-primary-700 font-medium">
+            Continue Shopping →
+        </a>
+    </div>
+{% endif %}

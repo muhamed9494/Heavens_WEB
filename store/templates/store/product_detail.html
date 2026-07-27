@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} - Heaven Candles{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav class="bg-gray-50 py-4" aria-label="Breadcrumb">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <ol class="flex items-center space-x-2 text-sm">
+            <li><a href="{% url 'home' %}" class="text-gray-500 hover:text-primary-600">Home</a></li>
+            <li class="text-gray-400">/</li>
+            <li><a href="{% url 'home' %}#shop" class="text-gray-500 hover:text-primary-600">Shop</a></li>
+            <li class="text-gray-400">/</li>
+            <li class="text-gray-900 font-medium" aria-current="page">{{ product.name }}</li>
+        </ol>
+    </div>
+</nav>
+
+<!-- Product Detail -->
+<section class="py-12 lg:py-16 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid lg:grid-cols-2 gap-12 lg:gap-16">
+            <!-- Product Gallery -->
+            <div class="space-y-4">
+                <!-- Main Image -->
+                <div class="aspect-square rounded-2xl overflow-hidden bg-gray-50 shadow-lg">
+                    {% if product.image %}
+                            <img src="{{ product.image.url }}?v={{ product.updated_at|date:'U' }}" alt="{{ product.name }}" class="w-full h-full object-cover">
+                    {% else %}
+                        <div class="w-full h-full flex items-center justify-center text-gray-300">
+                            <svg class="w-32 h-32" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Thumbnail placeholder (for future multiple images) -->
+                <div class="flex gap-4" role="list" aria-label="Product images">
+                    <button class="flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden bg-gray-50 border-2 border-primary-600" aria-label="Main image" aria-current="true">
+                        {% if product.image %}
+                        <img src="{{ product.image.url }}?v={{ product.updated_at|date:'U' }}" alt="{{ product.name }}" class="w-full h-full object-cover">
+                        {% else %}
+                            <div class="w-full h-full flex items-center justify-center text-gray-300">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                            </div>
+                        {% endif %}
+                    </button>
+                </div>
+            </div>
+
+            <!-- Product Info -->
+            <div>
+                <!-- Category Tags -->
+                <div class="flex flex-wrap gap-2 mb-4">
+                    {% if product.scent %}
+                        <span class="px-3 py-1 bg-primary-50 text-primary-700 text-sm rounded-full font-medium">
+                            {{ product.scent.name }}
+                        </span>
+                    {% endif %}
+                    {% if product.color %}
+                        <span class="px-3 py-1 bg-accent-50 text-accent-700 text-sm rounded-full font-medium">
+                            {{ product.color.name }}
+                        </span>
+                    {% endif %}
+                    {% if product.is_featured %}
+                        <span class="px-3 py-1 bg-accent-600 text-white text-sm rounded-full font-medium">
+                            Featured
+                        </span>
+                    {% endif %}
+                </div>
+
+                <!-- Product Name -->
+                <h1 class="font-display text-4xl lg:text-5xl font-bold text-gray-900 mb-4">{{ product.name }}</h1>
+
+                <!-- Price -->
+                <div class="mb-6">
+                    <span class="text-3xl lg:text-4xl font-bold text-primary-600">${{ product.price|floatformat:2 }}</span>
+                </div>
+
+                <!-- Description -->
+                <div class="prose prose-gray max-w-none mb-8">
+                    <p class="text-lg text-gray-600 leading-relaxed">{{ product.description }}</p>
+                </div>
+
+                <!-- Stock Status -->
+                <div class="mb-8">
+                    {% if product.in_stock %}
+                        <p class="text-green-600 font-medium flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            {{ product.stock }} in stock - Usually ships within 24 hours
+                        </p>
+                    {% else %}
+                        <p class="text-red-600 font-medium flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                            Out of stock
+                        </p>
+                    {% endif %}
+                </div>
+
+                <!-- Add to Cart Form -->
+                <form hx-post="{% url 'add_to_cart' %}"
+                      hx-target="#cart-count"
+                      hx-swap="innerHTML"
+                      hx-trigger="submit"
+                      class="space-y-6"
+                      id="add-to-cart-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="product_id" value="{{ product.id }}">
+                    
+                    <!-- Quantity Selector -->
+                    <div>
+                        <label for="quantity" class="block text-sm font-medium text-gray-700 mb-2">Quantity</label>
+                        <div class="flex items-center gap-4">
+                            <div class="flex items-center border border-gray-300 rounded-lg overflow-hidden">
+                                <button type="button" 
+                                        onclick="document.getElementById('quantity').stepDown()"
+                                        class="px-4 py-3 bg-gray-50 hover:bg-gray-100 text-gray-600 transition-colors"
+                                        aria-label="Decrease quantity">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
+                                    </svg>
+                                </button>
+                                <input type="number"
+                                       name="quantity"
+                                       id="quantity"
+                                       value="1"
+                                       min="1"
+                                       max="{{ product.stock|default:99 }}"
+                                       class="w-16 text-center border-0 focus:ring-0 focus:outline-none text-lg font-medium"
+                                       aria-label="Quantity">
+                                <button type="button"
+                                        onclick="document.getElementById('quantity').stepUp()"
+                                        class="px-4 py-3 bg-gray-50 hover:bg-gray-100 text-gray-600 transition-colors"
+                                        aria-label="Increase quantity">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <span class="text-sm text-gray-500">Max: {{ product.stock|default:"99" }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Add to Cart Button -->
+                    <button type="submit"
+                            {% if not product.in_stock %}disabled{% endif %}
+                            class="w-full py-4 bg-primary-600 text-white font-semibold text-lg rounded-xl hover:bg-primary-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                        {% if product.in_stock %}
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                            </svg>
+                            Add to Cart
+                        {% else %}
+                            Out of Stock
+                        {% endif %}
+                    </button>
+                </form>
+
+                <!-- Product Features -->
+                <div class="mt-10 pt-8 border-t border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Product Details</h3>
+                    <dl class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <dt class="text-gray-500">Wax Type</dt>
+                            <dd class="font-medium text-gray-900">100% Natural Soy Wax</dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-500">Wick</dt>
+                            <dd class="font-medium text-gray-900">Cotton, Lead-free</dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-500">Burn Time</dt>
+                            <dd class="font-medium text-gray-900">Up to 50+ hours</dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-500">Size</dt>
+                            <dd class="font-medium text-gray-900">8 oz (226g)</dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-500">Dimensions</dt>
+                            <dd class="font-medium text-gray-900">3.5" x 4"</dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-500">Packaging</dt>
+                            <dd class="font-medium text-gray-900">Recyclable Glass Jar</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <!-- Care Instructions -->
+                <div class="mt-8 pt-8 border-t border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Candle Care</h3>
+                    <ul class="space-y-2 text-sm text-gray-600">
+                        <li class="flex items-start gap-2">
+                            <svg class="w-5 h-5 text-primary-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            Trim wick to 1/4" before each burn
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <svg class="w-5 h-5 text-primary-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            Allow wax to melt to edges on first burn (2-3 hours)
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <svg class="w-5 h-5 text-primary-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            Burn no longer than 4 hours at a time
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <svg class="w-5 h-5 text-primary-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            Keep away from drafts, children, and pets
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Related Products -->
+<section class="py-16 bg-gray-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+            <h2 class="font-display text-4xl font-bold text-gray-900 mb-4">You May Also Like</h2>
+            <p class="text-lg text-gray-600">Handpicked candles to complement your selection</p>
+        </div>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="related-products">
+            {% for related in related_products %}
+                <article class="group bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-xl hover:border-primary-100 transition-all duration-300">
+                    <div class="relative aspect-square overflow-hidden bg-gray-50">
+                        {% if related.image %}
+                             <img src="{{ related.image.url }}?v={{ related.updated_at|date:'U' }}" alt="{{ related.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        {% else %}
+                            <div class="w-full h-full flex items-center justify-center text-gray-300">
+                                <svg class="w-20 h-20" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="absolute bottom-3 left-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 translate-y-2 group-hover:translate-y-0">
+                            <a href="{{ related.get_absolute_url }}" class="flex-1 px-4 py-2 bg-white/90 backdrop-blur-sm text-gray-700 font-medium rounded-lg hover:bg-white transition-colors text-sm text-center">
+                                View Details
+                            </a>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="font-display text-lg font-semibold text-gray-900 mb-1">{{ related.name }}</h3>
+                        <p class="text-sm text-gray-500 mb-2">{{ related.scent.name }} • {{ related.color.name }}</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xl font-bold text-primary-600">${{ related.price|floatformat:2 }}</span>
+                            {% if related.in_stock %}
+                                <span class="text-xs text-green-600 font-medium">In Stock</span>
+                            {% else %}
+                                <span class="text-xs text-red-600 font-medium">Out of Stock</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+            {% empty %}
+                <p class="col-span-full text-center text-gray-500 py-8">No related products found.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

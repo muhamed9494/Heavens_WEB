@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Heaven Candles{% endblock %}</title>
+    
+    {% load static %}
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            300: '#fcd34d',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                            800: '#92400e',
+                            900: '#78350f',
+                        },
+                        accent: {
+                            50: '#fdf4ff',
+                            100: '#fae8ff',
+                            200: '#f5d0fe',
+                            300: '#f0abfc',
+                            400: '#e879f9',
+                            500: '#d946ef',
+                            600: '#c026d3',
+                            700: '#a21caf',
+                            800: '#86198f',
+                            900: '#701a75',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['Playfair Display', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- HTMX via local static files -->
+    <script src="{% static 'js/htmx.min.js' %}"></script>
+    <script src="{% static 'js/htmx-response-targets.js' %}"></script>
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body x-data="{ cartOpen: false, mobileMenuOpen: false }" class="h-full flex flex-col bg-gray-50 font-sans antialiased">
+    <!-- Navbar -->
+    {% include 'store/partials/navbar.html' %}
+    
+    <!-- Main Content -->
+    <main class="flex-1">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Footer -->
+    {% include 'store/partials/footer.html' %}
+    
+    <!-- Cart Slide-out Modal -->
+    {% include 'store/partials/cart_modal.html' %}
+    
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+    
+    {% block extra_scripts %}{% endblock %}
+    
+    <!-- Alpine.js for simple interactions (cart toggle, modals) -->
+    <script defer src="{% static 'js/alpine.min.js' %}"></script>
+    
+    <style>
+        @keyframes badge-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+        .badge-pop {
+            animation: badge-pop 0.3s ease;
+        }
+        @keyframes toast-in {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes toast-out {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(10px); }
+        }
+        .toast-enter {
+            animation: toast-in 0.3s ease forwards;
+        }
+        .toast-exit {
+            animation: toast-out 0.3s ease forwards;
+        }
+        .toast-success {
+            background-color: #059669;
+        }
+        .toast-progress {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            height: 3px;
+            background-color: rgba(255, 255, 255, 0.9);
+            animation: toast-progress 2.5s linear forwards;
+        }
+        @keyframes toast-progress {
+            0% { width: 100%; }
+            100% { width: 0%; }
+        }
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.85; }
+            50% { opacity: 1; }
+        }
+        .animate-pulse-slow {
+            animation: pulse-slow 8s ease-in-out infinite;
+        }
+    </style>
+    
+    <script>
+        const CART_URL = "{% url 'cart' %}";
+        
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'relative px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium toast-enter toast-success flex items-center gap-2 min-w-[220px]';
+            toast.setAttribute('role', 'alert');
+            toast.innerHTML = '<span>' + message + '</span><button type="button" class="ml-auto -mr-1 -mt-1 text-white/80 hover:text-white" aria-label="Dismiss">&times;</button>';
+            container.appendChild(toast);
+            
+            const dismiss = toast.querySelector('button');
+            const progress = document.createElement('div');
+            progress.className = 'toast-progress';
+            toast.appendChild(progress);
+            
+            let timeout = setTimeout(function() {
+                dismissToast(toast);
+            }, 2500);
+            
+            function dismissToast(el) {
+                if (!el || el.dataset.dismissed === 'true') return;
+                el.dataset.dismissed = 'true';
+                clearTimeout(timeout);
+                el.classList.remove('toast-enter');
+                el.classList.add('toast-exit');
+                setTimeout(function() {
+                    el.remove();
+                }, 300);
+            }
+            
+            dismiss.addEventListener('click', function() {
+                dismissToast(toast);
+            });
+        }
+        
+        // Global HTMX event handlers
+        document.body.addEventListener('htmx:afterSwap', function(evt) {
+            if (window.Alpine) {
+                Alpine.initTree(evt.detail.target);
+            }
+            
+            if (evt.detail.target.id === 'cart-count') {
+                const badge = document.getElementById('cart-count');
+                if (badge) {
+                    badge.classList.remove('badge-pop');
+                    void badge.offsetWidth;
+                    badge.classList.add('badge-pop');
+                }
+            }
+        });
+        
+        document.body.addEventListener('cartUpdated', function() {
+            htmx.ajax('GET', CART_URL, {
+                target: '#cart-modal-cart-content',
+                swap: 'innerHTML'
+            });
+        });
+        
+        document.body.addEventListener('notifyAdded', function(evt) {
+            const name = evt.detail && evt.detail.name ? evt.detail.name : 'Item';
+            showToast('Added ' + name + ' to cart.');
+        });
+        
+        // Product created/updated/deleted events for dashboard
+        document.body.addEventListener('productCreated', function() {
+            htmx.ajax('GET', '{% url "dashboard_products" %}', {target: '#product-list-container', swap: 'innerHTML'});
+        });
+        
+        document.body.addEventListener('productUpdated', function() {
+            htmx.ajax('GET', '{% url "dashboard_products" %}', {target: '#product-list-container', swap: 'innerHTML'});
+        });
+        
+        document.body.addEventListener('productDeleted', function() {
+            htmx.ajax('GET', '{% url "dashboard_products" %}', {target: '#product-list-container', swap: 'innerHTML'});
+        });
+    </script>
+</body>
+</html>
